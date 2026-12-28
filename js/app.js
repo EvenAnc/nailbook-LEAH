@@ -98,6 +98,7 @@ const Store = (() => {
   // Le code actif est dans settings/widget : l'effacer coupe l'accès aussitôt (firestore.rules).
   const SHARE_TZ   = 'Europe/Paris';
   const SHARE_DAYS = 90;
+  const SHARE_PAST = 7;       // les flèches du widget remontent jusqu'à une semaine
   let shareCode      = null;  // null = partage éteint
   let shareClients   = false; // vrai = les clientes sont dans la copie
   let shareListener  = null;
@@ -108,7 +109,7 @@ const Store = (() => {
 
   function buildPlanning() {
     const day  = offset => new Date(Date.now() + offset * 864e5).toLocaleDateString('sv-SE', { timeZone: SHARE_TZ });
-    const from = day(0), to = day(SHARE_DAYS);
+    const from = day(-SHARE_PAST), to = day(SHARE_DAYS);
     const endOf = a => {
       if (a.timeEnd) return a.timeEnd;
       const [h, m] = a.time.split(':').map(Number);
@@ -127,7 +128,7 @@ const Store = (() => {
         return slot;
       })
       .sort((a, b) => (a.jour + a.debut).localeCompare(b.jour + b.debut));
-    return JSON.stringify({ v: 1, fuseau: SHARE_TZ, rdv });
+    return JSON.stringify({ v: 1, fuseau: SHARE_TZ, du: from, rdv });
   }
 
   // Une seule écriture à la fois : si le planning change entre-temps, la boucle repart

@@ -31,20 +31,23 @@ const horloge = quand => {
   for (const { type, value } of format.formatToParts(new Date(quand))) p[type] = +value;
   return { jour: Date.UTC(p.year, p.month - 1, p.day) / JOUR, t: p.hour * 60 + p.minute };
 };
-const nomDuJour = (jour, aujourdhui) => {
-  if (jour === aujourdhui + 1) return "Demain";
-  const nom = new Intl.DateTimeFormat("fr-FR", { ...(jour < aujourdhui + 7 ? { weekday: "long" } : { day: "numeric", month: "short" }), timeZone: "UTC" }).format(new Date(jour * JOUR));
-  return nom[0].toUpperCase() + nom.slice(1);
+const enFrancais = (jour, options) => { const nom = new Intl.DateTimeFormat("fr-FR", { ...options, timeZone: "UTC" }).format(new Date(jour * JOUR)); return nom[0].toUpperCase() + nom.slice(1); };
+const nomDuJour = (jour, aujourdhui) => jour === aujourdhui + 1 ? "Demain" : enFrancais(jour, jour < aujourdhui + 7 ? { weekday: "long" } : { day: "numeric", month: "short" });
+// Le nom du jour regardé avec les flèches, du plus long au plus court.
+const nomsDuJour = (jour, aujourdhui) => {
+  const proche = { "-1": "Hier", 0: "Aujourd'hui", 1: "Demain" }[jour - aujourdhui], date = enFrancais(jour, { weekday: "long", day: "numeric" });
+  if (jour === aujourdhui) return [proche, "Auj."];
+  return proche ? [proche + ", " + date.toLowerCase(), proche] : [enFrancais(jour, { weekday: "long", day: "numeric", month: "long" }), date, enFrancais(jour, { weekday: "short", day: "numeric" }), enFrancais(jour, { day: "numeric", month: "numeric" })];
 };
 
 // ── Mémoire du widget, sur ce téléphone seulement : réglages et dernier planning lu ──
 const fichiers = FileManager.local(), chemin = fichiers.joinPath(fichiers.libraryDirectory(), "nailbook-planning.json");
 const lireMemoire = () => {
-  const base = { couleur: "Rose", texte: "Nom", menu: null, lien, rdv: [], lu: 0, coupe: false };
+  const vide = { lien, vu: null, rdv: [], du: null, au: null, lu: 0, coupe: false }, base = { couleur: "Rose", texte: "Nom", menu: null, ...vide };
   try {
     const memoire = { ...base, ...JSON.parse(fichiers.readString(chemin)) };
     // Un nouveau lien repart d'un planning vide, mais garde les réglages.
-    return memoire.lien === lien ? memoire : { ...memoire, lien, rdv: [], lu: 0, coupe: false };
+    return memoire.lien === lien ? memoire : { ...memoire, ...vide };
   } catch { return base; }
 };
 
@@ -57,43 +60,50 @@ const charger = async (memoire, maintenant) => {
     const reponse = await demande.loadJSON(), code = demande.response.statusCode;
     if (code === 403 || code === 404) { Object.assign(memoire, { rdv: [], coupe: true, lu: maintenant }); return; } // partage coupé : plus rien à montrer
     if (code !== 200) return;
-    const { jour } = horloge(maintenant), parJour = {};
-    memoire.rdv = JSON.parse(reponse.fields.data.stringValue).rdv
-      .filter(r => jourDe(r.jour) >= jour && jourDe(r.jour) < jour + 21 && (parJour[r.jour] = (parJour[r.jour] || 0) + 1) <= 16)
+    const { jour } = horloge(maintenant), parJour = {}, { rdv, du } = JSON.parse(reponse.fields.data.stringValue);
+    memoire.rdv = rdv
+      .filter(r => jourDe(r.jour) >= jour - 7 && jourDe(r.jour) < jour + 21 && (parJour[r.jour] = (parJour[r.jour] || 0) + 1) <= 16)
       .map(r => [r.jour, r.debut, r.fin, (r.nom || "").slice(0, 40), (r.insta || "").slice(0, 40)]);
-    Object.assign(memoire, { coupe: false, lu: maintenant });
+    // Les flèches ne sortent pas des jours vraiment lus.
+    Object.assign(memoire, { coupe: false, lu: maintenant, du: du ? jourDe(du) : jour, au: jour + 20 });
   } catch (e) { console.warn("Planning non lu : " + e); } // hors ligne : le dernier planning reste
 };
 
-const exemple = jour => [0, 1, 3].flatMap(n => [["10:00", "11:30", "Marie D.", "@marie.exemple"], ["13:00", "14:30", "Inès B.", "@ines.exemple"], ["15:00", "17:00", "Chloé R.", "@chloe.exemple"]]
+const exemple = jour => [-1, 0, 1, 3].flatMap(n => [["10:00", "11:30", "Marie D.", "@marie.exemple"], ["13:00", "14:30", "Inès B.", "@ines.exemple"], ["15:00", "17:00", "Chloé R.", "@chloe.exemple"]]
   .map(([a, b, nom, insta]) => ({ jour: jour + n, a: minutes(a), b: minutes(b), nom, insta })));
 
 // ── Ce qu'il faut dire maintenant ──
-const planDe = (memoire, maintenant) => {
-  const { jour: aujourdhui, t } = horloge(maintenant);
+// Avec une famille, le plan suit le jour choisi avec les flèches dans ce widget. Sans, c'est le plan d'office.
+const planDe = (memoire, maintenant, famille) => {
+  const { jour: aujourdhui, t } = horloge(maintenant), { coupe, vu } = memoire;
   const tous = PRET ? memoire.rdv.map(([jour, debut, fin, nom, insta]) => { const a = minutes(debut); return { jour: jourDe(jour), a, b: Math.max(minutes(fin), a + 15), nom, insta }; }) : exemple(aujourdhui);
-  const suite = tous.find(r => r.jour > aujourdhui)?.jour, jour = tous.some(r => r.jour === aujourdhui) ? aujourdhui : suite, rdv = tous.filter(r => r.jour === jour);
-  const direct = jour === aujourdhui || jour === undefined, fin = rdv.length ? Math.max(...rdv.map(r => r.b)) : 0;
-  const encours = direct ? rdv.find(r => t >= r.a && t < r.b) : undefined, prochain = direct ? rdv.find(r => r.a > t) : undefined;
+  const rdvDe = jour => tous.filter(r => r.jour === jour), finDe = liste => Math.max(0, ...liste.map(r => r.b));
+  // D'office : aujourd'hui, puis le prochain jour de travail dès que la journée est finie. Un jour choisi reste 10 minutes.
+  const ici = rdvDe(aujourdhui), office = ici.length && t < finDe(ici) ? aujourdhui : tous.find(r => r.jour > aujourdhui)?.jour ?? aujourdhui;
+  const jour = famille && !coupe && vu?.famille === famille && maintenant < vu.jusqua ? vu.jour : office, choisi = jour !== office, direct = jour === aujourdhui;
+  const rdv = rdvDe(jour), n = rdv.length, fin = finDe(rdv), encours = direct ? rdv.find(r => t >= r.a && t < r.b) : undefined, prochain = direct ? rdv.find(r => r.a > t) : undefined;
   let mots;
-  if (memoire.coupe) mots = { etat: "Partage coupé", court: "Coupé", avant: "Planning", heure: "masqué", ligne: "Planning masqué" };
+  if (coupe) mots = { etat: "Partage coupé", court: "Coupé", avant: "Planning", heure: "masqué", ligne: "Planning masqué" };
   else if (PRET && !memoire.lu) mots = { etat: "Hors ligne", avant: "Planning", heure: "non lu", ligne: "Planning non lu" };
   else if (encours) mots = { etat: "En rendez-vous", court: "En RDV", avant: "Jusqu'à", heure: hm(encours.b), apres: prochain ? "Ensuite à " + hm(prochain.a) : "Dernier du jour", ligne: "En RDV jusqu'à " + hm(encours.b) };
   else if (prochain) mots = { etat: "Libre", avant: "Prochain à", heure: hm(prochain.a), apres: "Jusqu'à " + hm(prochain.b), ligne: "Libre, RDV à " + hm(prochain.a) };
-  else if (direct && rdv.length) mots = { etat: "Terminé", ...(suite ? { avant: nomDuJour(suite, aujourdhui) + " à", heure: hm(tous.find(r => r.jour === suite).a), apres: "Fini à " + hm(fin) } : { avant: "Fini à", heure: hm(fin) }), ligne: "RDV finis à " + hm(fin) };
-  else if (rdv.length) mots = { etat: "Libre aujourd'hui", court: "Libre", avant: nomDuJour(jour, aujourdhui) + " à", heure: hm(rdv[0].a), apres: rdv.length + " RDV, fini à " + hm(fin), ligne: "Pas de RDV ce jour" };
-  else mots = { etat: "Libre", avant: "Rien de", heure: "prévu", ligne: "Aucun RDV prévu" };
+  else if (!n) mots = choisi ? { etat: "", avant: "Aucun RDV", heure: "Libre", gros: "Aucun RDV" } : { etat: "Libre", avant: "Rien de", heure: "prévu", ligne: "Aucun RDV prévu" };
+  else if (direct) mots = { etat: "Journée finie", court: "Terminé", avant: "Fini à", heure: hm(fin), apres: n + " rendez-vous", ligne: "RDV finis à " + hm(fin) };
+  else if (choisi) mots = { etat: "", avant: n + " RDV dès", heure: hm(rdv[0].a), gros: hm(rdv[0].a) + " à " + hm(fin), apres: n + " rendez-vous" };
+  else mots = { ...(ici.length ? { etat: "Journée finie", court: "Terminé" } : { etat: "Libre aujourd'hui", court: "Libre" }), avant: nomDuJour(jour, aujourdhui) + " à", heure: hm(rdv[0].a), apres: n + " RDV, fini à " + hm(fin), ligne: nomDuJour(jour, aujourdhui) + " à " + hm(rdv[0].a) };
   // Les heures montrées : celles des RDV, 8 au moins.
-  let de = rdv.length ? Math.floor(rdv[0].a / 60) : 9, a = rdv.length ? Math.ceil(fin / 60) : 18;
+  let de = n ? Math.floor(rdv[0].a / 60) : 9, a = n ? Math.ceil(fin / 60) : 18;
   while (a - de < 8) { if (de > 9 || a >= 24) de--; else a++; }
-  return { t, rdv, encours, prochain, direct, mots, fin, de: de * 60, a: a * 60, barre: direct && !memoire.coupe };
+  const min = PRET ? Math.max(aujourdhui - 7, memoire.du ?? aujourdhui) : aujourdhui - 7, max = PRET ? Math.min(aujourdhui + 20, memoire.au ?? aujourdhui) : aujourdhui + 20;
+  return { aujourdhui, t, jour, office, choisi, min, max, rdv, encours, prochain, direct, mots, fin, de: de * 60, a: a * 60, barre: direct && !coupe, va: vers => !coupe && vers >= min && vers <= max };
 };
 
 // La prochaine mise à jour demandée à iOS : toutes les 10 minutes pendant la journée, et à l'heure de chaque RDV.
-const prochaineFois = ({ t, rdv, direct, fin }, maintenant, menu) => {
+// La journée finie, le jour suivant apparaît donc à l'heure de fin du dernier RDV.
+const prochaineFois = ({ t, rdv, direct, fin }, maintenant, ...retours) => {
   const enJournee = direct && rdv.length && t >= rdv[0].a - 60 && t < fin, bornes = direct ? rdv.flatMap(r => [r.a, r.b]).filter(m => m > t).map(m => m - t) : [];
   const suivante = maintenant + Math.min(enJournee ? 10 : 60, 1440 - t, ...bornes) * 60000 + 1000;
-  return new Date(menu ? Math.min(menu.jusqua + 1000, suivante) : suivante);
+  return new Date(Math.min(suivante, ...retours.filter(Boolean).map(r => r.jusqua + 1000)));
 };
 
 // ── Taille du widget : iOS ne la donne pas, elle dépend de l'écran ──
@@ -216,28 +226,41 @@ const dessinerReglages = (page, famille, memoire, larg, haut) => {
 
 // ── Le planning ──
 const dessinerPlanning = (page, famille, memoire, plan, maintenant, larg, haut) => {
-  const petit = famille === "small", moyen = famille === "medium", grand = !petit && !moyen, K = GAMMES[memoire.couleur] ?? GAMMES.Rose, { t, rdv, encours, prochain, direct, mots, de, a } = plan;
-  const fini = r => direct && r.b <= t, fondDe = r => r === encours ? K.vif : fini(r) ? C.trait : K.pale, encreDe = r => r === encours ? K.surVif : fini(r) ? C.doux : K.surPale;
+  const petit = famille === "small", moyen = famille === "medium", grand = !petit && !moyen, K = GAMMES[memoire.couleur] ?? GAMMES.Rose, { t, jour, aujourdhui, rdv, encours, prochain, direct, choisi, mots, de, a } = plan;
+  const fini = r => jour < aujourdhui || direct && r.b <= t, fondDe = r => r === encours ? K.vif : fini(r) ? C.trait : K.pale, encreDe = r => r === encours ? K.surVif : fini(r) ? C.doux : K.surPale;
   const place = (m, long) => (Math.min(Math.max(m, de), a) - de) / (a - de) * long, noms = r => petit ? [] : nomsDe(r, memoire.texte);
   const vieux = PRET && memoire.lu && maintenant - memoire.lu > 2 * 3600000 ? "Vu à " + hm(horloge(memoire.lu).t) : "", coin = petit ? "" : PRET ? vieux : "Exemple";
 
+  // Les flèches changent de jour. Elles s'éteignent au bout des jours lus.
+  const fleche = (parent, pas, w, h) => { const vers = jour + pas, s = ligne(parent, w, h); s.addSpacer(); icone(s, pas < 0 ? "chevron.left" : "chevron.right", 15, plan.va(vers) ? C.doux : C.trait); s.addSpacer(); if (plan.va(vers)) bouton(s, pas < 0 ? "Jour précédent" : "Jour suivant", "jour:" + vers); };
+
   // En-tête : l'état, puis l'heure qui compte. Avec les noms : qui est là, puis qui vient.
-  const tete = ligne(page, larg, 32), apres = noms(prochain), libre = larg - 16 - 34 - (coin ? coin.length * 7.5 + 8 : 0);
-  pave(tete, 8, 8, encours ? K.vif : C.leger, 4);
-  tete.addSpacer(8);
-  dire(tete, premier(encours ? noms(encours).flatMap(n => ["En RDV avec " + n, "Avec " + n]) : moyen ? apres.map(n => "Libre avant " + n) : [], libre, 15) || petit && mots.court || mots.etat, F.moyen(15), C.doux);
+  const tete = ligne(page, larg, 32), apres = noms(prochain), libre = larg - 16 - (petit ? 34 : 34 + 64) - (coin ? coin.length * 7.5 + 8 : 0);
+  if (choisi) {
+    // Un autre jour : son nom, dans un bouton qui ramène au jour d'office.
+    const possibles = nomsDuJour(jour, aujourdhui), nom = possibles.find(x => em(x) * 15 <= libre + 14 - 33) ?? possibles[possibles.length - 1], l = Math.min(libre + 14, Math.ceil(em(nom) * 15) + 33);
+    const zone = bouton(ligne(tete, l, 32), nom + ", revenir au jour en cours", "retour"), pastille = peint(ligne(zone, l, 26), C.trait, 13);
+    pastille.addSpacer(8); icone(pastille, "arrow.uturn.backward", 12, C.doux); pastille.addSpacer(4);
+    dire(pastille, nom, F.fort(15), C.encre, 0.7);
+    pastille.addSpacer();
+  } else {
+    pave(tete, 8, 8, encours ? K.vif : C.leger, 4);
+    tete.addSpacer(8);
+    dire(tete, premier([...(encours ? noms(encours).flatMap(n => ["En RDV avec " + n, "Avec " + n]) : moyen ? apres.map(n => "Libre avant " + n) : []), mots.etat], libre, 15) || mots.court || mots.etat, F.moyen(15), C.doux);
+  }
   tete.addSpacer();
   if (coin) dire(tete, coin, F.simple(13), C.leger, 1);
+  if (!petit) { fleche(tete, -1, 32, 32); fleche(tete, 1, 32, 32); }
   const roue = ligne(tete, 34, 32);
   roue.addSpacer(); icone(roue, "gearshape", 18, C.doux);
   bouton(roue, "Réglages", "menu");
   const texte = (contenu, police, couleur, h) => { const l = ligne(page, larg, h); dire(l, contenu, police, couleur, 0.7); l.addSpacer(); };
-  const gros = petit ? mots.heure : mots.avant + " " + mots.heure, corpsTitre = [34, 28].find(s => gros.length * 0.56 * s <= larg) ?? 22, titre = F.titre(corpsTitre), hautTitre = Math.ceil(corpsTitre * 1.2);
+  const gros = petit ? mots.heure : mots.gros ?? mots.avant + " " + mots.heure, corpsTitre = [34, 28].find(s => gros.length * 0.56 * s <= larg) ?? 22, titre = F.titre(corpsTitre), hautTitre = Math.ceil(corpsTitre * 1.2);
 
   // La journée couchée : les RDV sur une piste, avec leur prénom s'il tient, et la barre à l'heure actuelle.
-  const frise = h => {
-    const s = peint(ligne(page, larg, h), C.piste, 7);
-    for (const m of decoupe(larg, rdv.map(r => ({ r, de: place(r.a, larg) + 1, a: Math.max(place(r.b, larg) - 1, place(r.a, larg) + 6) })), plan.barre ? place(t, larg) : null)) {
+  const frise = (parent, long, h) => {
+    const s = peint(ligne(parent, long, h), C.piste, 7);
+    for (const m of decoupe(long, rdv.map(r => ({ r, de: place(r.a, long) + 1, a: Math.max(place(r.b, long) - 1, place(r.a, long) + 6) })), plan.barre ? place(t, long) : null)) {
       const w = m.a - m.de;
       if (m.barre) { s.addSpacer(2); pave(s, 3, h, C.encre, 1.5); s.addSpacer(2); }
       else if (m.bloc) {
@@ -251,13 +274,15 @@ const dessinerPlanning = (page, famille, memoire, plan, maintenant, larg, haut) 
     texte(mots.avant, F.simple(15), C.doux, 18);
     texte(gros, titre, C.encre, hautTitre);
     page.addSpacer();
-    frise(18);
+    // Les flèches de chaque côté de la piste.
+    const h = Math.min(30, haut - 32 - 18 - hautTitre), bas = ligne(page, larg, h);
+    fleche(bas, -1, 28, h); bas.addSpacer(); frise(bas, larg - 64, 18); bas.addSpacer(); fleche(bas, 1, 28, h);
     return;
   }
   texte(gros, titre, C.encre, hautTitre);
   if (moyen) {
     page.addSpacer();
-    frise(haut < 120 ? 24 : 28);
+    frise(page, larg, haut < 120 ? 24 : 28);
     page.addSpacer(2);
     // Une heure sur deux sous la piste (sur quatre si la journée est longue), chacune centrée sur sa place.
     const saut = larg / (a - de) * 120 < 44 ? 240 : 120, l = ligne(page, larg, 16), pas = larg / ((a - de) / saut), n = Math.floor((a - de) / saut), juste = (a - de) % saut === 0;
@@ -277,7 +302,7 @@ const dessinerPlanning = (page, famille, memoire, plan, maintenant, larg, haut) 
   // La journée debout, comme un calendrier : un bloc par RDV, haut comme sa durée.
   const long = haut - 32 - hautTitre - (dessous ? 20 : 0) - 8, gouttiere = 34, lb = larg - gouttiere, utile = long - 16, y = m => 8 + place(m, utile), heures = [], parMinute = utile / (a - de), saut = parMinute * 60 >= 34 ? 60 : parMinute * 120 >= 17 ? 120 : 240;
   for (let m = de; m <= a; m += saut) heures.push(m);
-  const corps = ligne(page, larg, long), marge = colonne(corps, gouttiere, long), jour = colonne(corps, lb, long);
+  const corps = ligne(page, larg, long), marge = colonne(corps, gouttiere, long), pile = colonne(corps, lb, long);
   let pos = 0;
   for (const m of heures) {
     const debut = Math.round(y(m)) - 8;
@@ -292,11 +317,11 @@ const dessinerPlanning = (page, famille, memoire, plan, maintenant, larg, haut) 
   const blocs = rdv.map((r, i) => { const debut = y(r.a) + 1, max = rdv[i + 1] ? y(rdv[i + 1].a) - 1 : long; return { r, de: debut, a: Math.max(y(r.b) - 1, Math.min(debut + 20, max)) }; });
   for (const m of decoupe(long, blocs, plan.barre ? y(t) : null, heures.map(y))) {
     const h = m.a - m.de;
-    if (m.barre) { const l = ligne(jour, lb, 7); pave(l, 7, 7, C.encre, 3.5); pave(l, lb - 7, 3, C.encre, 1.5); }
-    else if (m.trait) pave(jour, lb, 1, C.trait, 0);
-    else if (!m.bloc) jour.addSpacer(h);
+    if (m.barre) { const l = ligne(pile, lb, 7); pave(l, 7, 7, C.encre, 3.5); pave(l, lb - 7, 3, C.encre, 1.5); }
+    else if (m.trait) pave(pile, lb, 1, C.trait, 0);
+    else if (!m.bloc) pile.addSpacer(h);
     else {
-      const { r } = m.bloc, s = peint(colonne(jour, lb, h), fondDe(r), Math.min(8, h / 2));
+      const { r } = m.bloc, s = peint(colonne(pile, lb, h), fondDe(r), Math.min(8, h / 2));
       if (m.mots && h >= 17) {
         const bord = Math.min(6, Math.floor((h - 16) / 2)), qui = premier(noms(r), lb - 118), horaire = hm(r.a) + " à " + hm(r.b);
         if (bord) s.addSpacer(bord);
@@ -315,13 +340,14 @@ const dessinerPlanning = (page, famille, memoire, plan, maintenant, larg, haut) 
 };
 
 // ── Écran verrouillé : quelques mots, jamais de nom, iOS choisit les couleurs ──
-const dessinerVerrouille = (w, famille, { mots, encours, prochain }) => {
+const dessinerVerrouille = (w, famille, { mots, encours, prochain, direct, jour, aujourdhui, rdv }) => {
   if (famille === "accessoryInline") { w.addText(mots.ligne); return; }
   const mot = (texte, police, reduit = 0.7) => { const x = w.addText(texte); x.font = police; x.lineLimit = 1; x.minimumScaleFactor = reduit; return x; };
   if (famille === "accessoryCircular") {
     w.addAccessoryWidgetBackground = true;
-    mot(encours ? "RDV" : mots.court || mots.etat, F.simple(12)).centerAlignText();
-    mot(encours || prochain ? mots.heure : "–", F.titre(16), 0.6).centerAlignText();
+    const ailleurs = !direct && rdv.length; // la journée finie : le prochain jour de travail
+    mot(encours ? "RDV" : ailleurs ? nomsDuJour(jour, aujourdhui)[jour === aujourdhui + 1 ? 1 : 2] : mots.court || mots.etat, F.simple(12)).centerAlignText();
+    mot(encours || prochain || ailleurs ? mots.heure : "–", F.titre(16), 0.6).centerAlignText();
     return;
   }
   mot(mots.etat, F.fort(15));
@@ -335,15 +361,21 @@ if (geste === "menu") memoire.menu = memoire.menu?.famille === famille ? null : 
 else if (geste && memoire.menu) memoire.menu.jusqua = maintenant + 120000;
 if (geste.startsWith("couleur:") && GAMMES[geste.slice(8)]) { memoire.couleur = geste.slice(8); if (famille === "small") memoire.menu = null; }
 if (geste.startsWith("texte:") && TEXTES.includes(geste.slice(6))) memoire.texte = geste.slice(6);
+// Une flèche porte le jour où elle mène : ce qu'on voit est ce qui change, même si iOS a tardé à redessiner.
+if (geste.startsWith("jour:")) {
+  const vers = +geste.slice(5), { office, va } = planDe(memoire, maintenant);
+  memoire.vu = Number.isInteger(vers) && vers !== office && va(vers) ? { famille, jour: vers, jusqua: maintenant + 600000 } : null;
+}
+if (geste === "retour" || memoire.vu && maintenant >= memoire.vu.jusqua) memoire.vu = null;
 // Les réglages se referment seuls après 2 minutes, et ne s'ouvrent que dans le widget touché.
 if (memoire.menu && maintenant >= memoire.menu.jusqua) memoire.menu = null;
 // Un toucher répond tout de suite, avec le planning déjà lu, sauf s'il est vieux.
 if (geste === "actualiser" || maintenant - memoire.lu > (geste ? 1800000 : 60000)) await charger(memoire, maintenant);
 fichiers.writeString(chemin, JSON.stringify(memoire));
 
-const plan = planDe(memoire, maintenant), widget = new ListWidget(), menu = memoire.menu?.famille === famille ? memoire.menu : null;
+const plan = planDe(memoire, maintenant, famille), widget = new ListWidget(), menu = memoire.menu?.famille === famille ? memoire.menu : null;
 widget.url = NAILBOOK;
-widget.refreshAfterDate = prochaineFois(plan, maintenant, menu);
+widget.refreshAfterDate = prochaineFois(planDe(memoire, maintenant), maintenant, menu, memoire.vu);
 if (famille.startsWith("accessory")) dessinerVerrouille(widget, famille, plan);
 else {
   const { W, H } = tailleDe(famille), larg = W - (menu && famille === "small" ? 16 : 32), haut = H - 24;
