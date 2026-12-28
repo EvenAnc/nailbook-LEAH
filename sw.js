@@ -3,7 +3,7 @@
 // Cache-first strategy for offline support
 // ══════════════════════════════════════════════════
 
-const CACHE_NAME = 'nailbook-v1.5.0';
+const CACHE_NAME = 'nailbook-v1.6.0';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -11,6 +11,8 @@ const ASSETS_TO_CACHE = [
   './style.css',
   './js/config.js',
   './js/app.js',
+  './widget.html',
+  './js/widget-install.js',
   './manifest.json',
   'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap',
 ];
