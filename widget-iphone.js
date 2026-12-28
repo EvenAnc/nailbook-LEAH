@@ -389,6 +389,6 @@ else {
   else dessinerPlanning(page, famille, memoire, plan, maintenant, larg, haut);
 }
 Script.setWidget(widget);
-if (!config.runsInWidget) await widget.presentLarge();
+if (!config.runsInWidget && !config.discret) await widget.presentLarge();
 Script.complete();
 };
