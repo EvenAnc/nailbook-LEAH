@@ -91,6 +91,115 @@ const Store = (() => {
 
   function clearLocalBusiness() { localStorage.removeItem(LS_BIZ_KEY); }
 
+  // ── Planning partagé (widget) ──
+  // Copie allégée du planning (jour et heures) dans planning/{code}, lisible sans connexion
+  // par qui possède le code. Les clientes (prénom, initiale, Instagram) n'y sont que si la
+  // gérante l'a choisi. Jamais de prestation, de prix ni d'événement personnel.
+  // Le code actif est dans settings/widget : l'effacer coupe l'accès aussitôt (firestore.rules).
+  const SHARE_TZ   = 'Europe/Paris';
+  const SHARE_DAYS = 90;
+  let shareCode      = null;  // null = partage éteint
+  let shareClients   = false; // vrai = les clientes sont dans la copie
+  let shareListener  = null;
+  let stopShareWatch = null;
+  let serverSeen     = false; // vrai une fois les RDV reçus du serveur : évite de publier un planning vide
+  let lastShared     = null;
+  let publishing     = false;
+
+  function buildPlanning() {
+    const day  = offset => new Date(Date.now() + offset * 864e5).toLocaleDateString('sv-SE', { timeZone: SHARE_TZ });
+    const from = day(0), to = day(SHARE_DAYS);
+    const endOf = a => {
+      if (a.timeEnd) return a.timeEnd;
+      const [h, m] = a.time.split(':').map(Number);
+      const end = Math.min(h * 60 + m + (a.duration || 90), 23 * 60 + 59);
+      return `${String(Math.floor(end / 60)).padStart(2, '0')}:${String(end % 60).padStart(2, '0')}`;
+    };
+    const rdv = appointments
+      .filter(a => !a.isPersonal && a.status !== 'cancelled' && a.time && a.date >= from && a.date <= to)
+      .map(a => {
+        const slot = { jour: a.date, debut: a.time, fin: endOf(a) };
+        if (shareClients) {
+          const initial = (a.clientLastName || '').trim().charAt(0).toUpperCase();
+          slot.nom   = `${(a.clientFirstName || '').trim()}${initial ? ` ${initial}.` : ''}`.trim();
+          slot.insta = (a.clientInstagram || '').trim();
+        }
+        return slot;
+      })
+      .sort((a, b) => (a.jour + a.debut).localeCompare(b.jour + b.debut));
+    return JSON.stringify({ v: 1, fuseau: SHARE_TZ, rdv });
+  }
+
+  // Une seule écriture à la fois : si le planning change entre-temps, la boucle repart
+  async function publishPlanning() {
+    if (!shareCode || !serverSeen || publishing) return;
+    const m = window.__fbModules;
+    publishing = true;
+    try {
+      let data;
+      while (shareCode && (data = buildPlanning()) !== lastShared) {
+        const code = shareCode;
+        await m.setDoc(m.doc(db, 'planning', code), { data });
+        if (code === shareCode) lastShared = data;
+      }
+    } catch (e) {
+      console.warn('Planning du widget non mis à jour', e);
+    } finally {
+      publishing = false;
+    }
+  }
+
+  // Suit le réglage en direct : couper le partage sur un appareil le coupe sur tous
+  function watchShare() {
+    const m = window.__fbModules;
+    if (stopShareWatch) stopShareWatch();
+    stopShareWatch = m.onSnapshot(m.doc(db, 'settings', 'widget'), snap => {
+      const { code = null, clientes = false } = snap.exists() ? snap.data() : {};
+      if (code !== shareCode) { shareCode = code; lastShared = null; }
+      shareClients = clientes;
+      if (shareListener) shareListener(shareCode, shareClients);
+      publishPlanning();
+    }, e => console.warn('Réglage du widget illisible', e));
+  }
+
+  async function startSharing() {
+    const m = window.__fbModules;
+    const code = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+    shareClients = false; // un nouveau lien repart toujours sans les clientes
+    await m.setDoc(m.doc(db, 'settings', 'widget'), { code, clientes: false });
+    try {
+      await m.setDoc(m.doc(db, 'planning', code), { data: buildPlanning() });
+    } catch (e) {
+      await m.deleteDoc(m.doc(db, 'settings', 'widget')).catch(() => {});
+      throw e;
+    }
+  }
+
+  // La copie est refaite avant le réglage : une fois l'interrupteur éteint, les noms n'y sont plus
+  async function setShareClients(clientes) {
+    const m = window.__fbModules;
+    const before = shareClients;
+    shareClients = clientes;
+    try {
+      await m.setDoc(m.doc(db, 'planning', shareCode), { data: buildPlanning() });
+      await m.setDoc(m.doc(db, 'settings', 'widget'), { code: shareCode, clientes });
+    } catch (e) {
+      shareClients = before;
+      throw e;
+    }
+  }
+
+  async function stopSharing() {
+    const m = window.__fbModules;
+    const code = shareCode;
+    await m.deleteDoc(m.doc(db, 'settings', 'widget')); // l'accès est coupé dès ici
+    if (code) await m.deleteDoc(m.doc(db, 'planning', code));
+  }
+
+  function shareLink() {
+    return shareCode && `https://firestore.googleapis.com/v1/projects/${CONFIG.firebase.projectId}/databases/(default)/documents/planning/${shareCode}`;
+  }
+
   function lsLoad() {
     try {
       const raw = localStorage.getItem(LS_KEY);
@@ -126,6 +235,8 @@ const Store = (() => {
       m.onSnapshot(q, snapshot => {
         appointments = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
         notify();
+        if (!snapshot.metadata.fromCache) serverSeen = true;
+        publishPlanning();
       });
 
       useFirebase = true;
@@ -161,11 +272,18 @@ const Store = (() => {
     saveBusiness,
     clearLocalBusiness,
     needsBusinessInfo: () => !CONFIG.business.siren,
+    canShare: () => !!db,
+    onShareChange(fn) { shareListener = fn; fn(shareCode, shareClients); },
+    startSharing,
+    stopSharing,
+    setShareClients,
+    shareLink,
 
     async init() {
       const fbOk = await fbInit();
       if (!fbOk) lsLoad();
       await loadBusiness();
+      if (fbOk) watchShare();
     },
 
     async add(appt) {
@@ -1789,6 +1907,60 @@ const SettingsPage = (() => {
       } catch (err) {
         console.error('Restore error:', err);
         UI.toast('Erreur pendant la restauration', 'error');
+      }
+    });
+
+    // Partage du planning pour le widget
+    const shareToggle   = document.getElementById('share-planning-toggle');
+    const clientsToggle = document.getElementById('share-clients-toggle');
+    const shareCopy     = document.getElementById('share-planning-copy');
+    Store.onShareChange((code, clients) => {
+      shareToggle.checked = !!code;
+      clientsToggle.checked = clients;
+      document.getElementById('share-clients-row').classList.toggle('hidden', !code);
+      shareCopy.classList.toggle('hidden', !code);
+    });
+
+    // L'interrupteur ne bouge qu'une fois le changement accepté et enregistré
+    function bindShareToggle(toggle, askOn, askOff, apply, doneOn, doneOff) {
+      toggle.addEventListener('change', async () => {
+        const on = toggle.checked;
+        toggle.checked = !on;
+        if (!Store.canShare() || !navigator.onLine) {
+          UI.toast('Connexion Internet requise', 'error');
+          return;
+        }
+        const ask = on ? askOn : askOff;
+        if (ask && !await ask()) return;
+        toggle.disabled = true;
+        try {
+          await apply(on);
+          UI.toast(on ? doneOn : doneOff, 'success');
+        } catch (err) {
+          console.error('Share error:', err);
+          UI.toast(err.code === 'permission-denied'
+            ? 'Partage refusé : les règles Firebase ne sont pas à jour' : 'Erreur pendant le changement', 'error', 6000);
+        } finally {
+          toggle.disabled = false;
+        }
+      });
+    }
+    bindShareToggle(shareToggle,
+      () => UI.confirm('🗓️', 'Partager ton planning ?',
+        'Toute personne qui a le lien verra les heures de tes RDV. Tu peux couper le partage à tout moment.', 'Partager', 'btn-primary'),
+      () => UI.confirm('🔒', 'Couper le partage ?',
+        'Le widget n\'affichera plus ton planning. Pour le remettre, il faudra un nouveau lien.', 'Couper', 'btn-danger'),
+      on => on ? Store.startSharing() : Store.stopSharing(), 'Planning partagé', 'Partage coupé');
+    bindShareToggle(clientsToggle,
+      () => UI.confirm('👤', 'Montrer aussi les clientes ?',
+        'Toute personne qui a le lien verra le prénom, l\'initiale du nom et l\'Instagram de tes clientes.', 'Montrer', 'btn-primary'),
+      null, on => Store.setShareClients(on), 'Clientes visibles dans le widget', 'Clientes retirées du widget');
+    shareCopy.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(Store.shareLink());
+        UI.toast('Lien copié', 'success');
+      } catch {
+        UI.toast('Copie impossible sur cet appareil', 'error');
       }
     });
 

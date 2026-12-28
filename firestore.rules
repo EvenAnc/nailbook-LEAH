@@ -27,6 +27,18 @@ service cloud.firestore {
       allow read, write: if estLeCompteAutorise();
     }
 
+    // Planning partagé pour le widget : jours et heures, clientes seulement si la gérante l'a choisi.
+    // Lisible sans connexion, mais seulement avec le code exact enregistré dans
+    // settings/widget. Aucune liste possible, et couper le partage ferme l'accès aussitôt.
+    function codeActif(code) {
+      return get(/databases/$(database)/documents/settings/widget).data.code == code;
+    }
+    match /planning/{code} {
+      allow get: if codeActif(code);
+      allow create, update: if estLeCompteAutorise() && codeActif(code);
+      allow delete: if estLeCompteAutorise();
+    }
+
     // Tout le reste est fermé
     match /{document=**} {
       allow read, write: if false;
