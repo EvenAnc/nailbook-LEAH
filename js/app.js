@@ -375,7 +375,7 @@ const UI = (() => {
     }, duration);
   }
 
-  function confirm(icon, title, message, okLabel = 'Confirmer', okClass = 'btn-danger') {
+  function confirm(icon, title, message, okLabel = 'Confirmer', okClass = 'btn-danger', cancelLabel = 'Annuler') {
     return new Promise(resolve => {
       const dialog = document.getElementById('confirm-dialog');
       document.getElementById('confirm-icon').textContent = icon;
@@ -384,6 +384,7 @@ const UI = (() => {
       const okBtn = document.getElementById('confirm-ok');
       okBtn.textContent = okLabel;
       okBtn.className = `btn ${okClass}`;
+      document.getElementById('confirm-cancel').textContent = cancelLabel;
       dialog.classList.remove('hidden');
 
       function cleanup() { dialog.classList.add('hidden'); }
@@ -717,6 +718,9 @@ const Calendar = (() => {
 const AppointmentModal = (() => {
   let currentId = null;
 
+  // Heure de début proposée à la création d'un RDV
+  const DEFAULT_START_TIME = '09:00';
+
   // Segment controls state
   const segments = {
     'deposit-payment': null,
@@ -986,7 +990,7 @@ const AppointmentModal = (() => {
       const d = new Date();
       const dateStr = prefillDate || `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       document.getElementById('appt-date').value = dateStr;
-      document.getElementById('appt-time').value = '09:00';
+      document.getElementById('appt-time').value = DEFAULT_START_TIME;
       document.getElementById('appt-time-end').value = '10:30'; // 1h30 par défaut
       document.getElementById('appt-time').dispatchEvent(new Event('input')); // met à jour l'affichage durée
     }
@@ -1059,6 +1063,19 @@ const AppointmentModal = (() => {
         hasTips,
         tipsAmount,
       };
+    }
+
+    // Nouveau RDV resté sur l'heure proposée : on demande confirmation avant d'enregistrer.
+    // « Modifier » ramène au formulaire, toujours rempli, sur l'heure de début.
+    if (!currentId && !isPersonal && time === DEFAULT_START_TIME) {
+      const ok = await UI.confirm('🕐', "L'horaire n'a pas été changé",
+        `RDV mis à ${UI.formatTime(time)}. C'est bien la bonne heure ?`, 'Oui', 'btn-primary', 'Modifier');
+      if (!ok) {
+        const timeInput = document.getElementById('appt-time');
+        timeInput.scrollIntoView({ block: 'center' });
+        timeInput.focus({ preventScroll: true });
+        return;
+      }
     }
 
     try {
