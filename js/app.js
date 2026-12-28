@@ -719,7 +719,7 @@ const AppointmentModal = (() => {
   let currentId = null;
 
   // Heure de début proposée à la création d'un RDV
-  const DEFAULT_START_TIME = '09:00';
+  const DEFAULT_START_TIME = '10:00';
 
   // Segment controls state
   const segments = {
@@ -991,7 +991,7 @@ const AppointmentModal = (() => {
       const dateStr = prefillDate || `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       document.getElementById('appt-date').value = dateStr;
       document.getElementById('appt-time').value = DEFAULT_START_TIME;
-      document.getElementById('appt-time-end').value = '10:30'; // 1h30 par défaut
+      document.getElementById('appt-time-end').value = '11:30'; // 1h30 par défaut
       document.getElementById('appt-time').dispatchEvent(new Event('input')); // met à jour l'affichage durée
     }
 
