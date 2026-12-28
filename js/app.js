@@ -542,11 +542,16 @@ const UI = (() => {
     return new Date(year, month, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
   }
 
+  // À utiliser pour tout texte saisi placé dans du HTML : il s'affiche tel quel, sans être exécuté
+  function esc(text) {
+    return String(text ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  }
+
   function capitalize(str) {
     return str ? str.charAt(0).toUpperCase() + str.slice(1) : '';
   }
 
-  return { toast, confirm, formatCurrency, formatDate, formatTime, formatDuration, getMonthName, capitalize };
+  return { toast, confirm, formatCurrency, formatDate, formatTime, formatDuration, getMonthName, capitalize, esc };
 })();
 
 // ══════════════════════════════════════════════════
@@ -787,10 +792,10 @@ const Calendar = (() => {
       block.style.borderColor = '#7C3AED';
       block.style.background = '#EDE9FE';
       block.innerHTML = `
-        <div class="appt-block-name">&#128100; ${appt.personalTitle || 'Perso'}</div>
+        <div class="appt-block-name">&#128100; ${UI.esc(appt.personalTitle || 'Perso')}</div>
         <div class="appt-block-info">
-          ${UI.formatTime(appt.time)} · ${UI.formatDuration(appt.duration || 60)}
-          ${appt.personalDesc ? ` · <em>${appt.personalDesc}</em>` : ''}
+          ${UI.esc(UI.formatTime(appt.time))} · ${UI.formatDuration(appt.duration || 60)}
+          ${appt.personalDesc ? ` · <em>${UI.esc(appt.personalDesc)}</em>` : ''}
         </div>
       `;
     } else {
@@ -801,9 +806,9 @@ const Calendar = (() => {
 
       const status = CONFIG.statusLabels[appt.status] || CONFIG.statusLabels.pending;
       block.innerHTML = `
-        <div class="appt-block-name">${appt.clientFirstName} ${appt.clientLastName}</div>
+        <div class="appt-block-name">${UI.esc(appt.clientFirstName)} ${UI.esc(appt.clientLastName)}</div>
         <div class="appt-block-info">
-          ${UI.formatTime(appt.time)} · ${UI.formatDuration(appt.duration || 90)} · ${svc.emoji} ${svc.label}
+          ${UI.esc(UI.formatTime(appt.time))} · ${UI.formatDuration(appt.duration || 90)} · ${svc.emoji} ${UI.esc(svc.label)}
           · <span style="color:${status.color};font-weight:600">${status.label}</span>
           · ${UI.formatCurrency(appt.price)}
         </div>
@@ -1260,10 +1265,10 @@ const ClientsPage = (() => {
       const card = document.createElement('div');
       card.className = 'client-card';
       card.innerHTML = `
-        <div class="client-avatar">${client.firstName[0].toUpperCase()}${client.lastName[0].toUpperCase()}</div>
+        <div class="client-avatar">${UI.esc(client.firstName[0].toUpperCase())}${UI.esc(client.lastName[0].toUpperCase())}</div>
         <div class="client-info">
-          <div class="client-name">${client.firstName} ${client.lastName}</div>
-          <div class="client-insta">${client.instagram || '—'}</div>
+          <div class="client-name">${UI.esc(client.firstName)} ${UI.esc(client.lastName)}</div>
+          <div class="client-insta">${UI.esc(client.instagram || '—')}</div>
           ${svcInfo ? `<span class="service-badge" style="background:${svcInfo.bg};color:${svcInfo.color}">${svcInfo.emoji} ${svcInfo.label}</span>` : ''}
         </div>
         <div class="client-meta">
@@ -1302,17 +1307,17 @@ const ClientsPage = (() => {
           </div>
         </div>
       </div>
-      ${client.instagram ? `<p style="margin-bottom:16px;color:var(--text-secondary);font-size:14px">📸 <strong>${client.instagram}</strong></p>` : ''}
+      ${client.instagram ? `<p style="margin-bottom:16px;color:var(--text-secondary);font-size:14px">📸 <strong>${UI.esc(client.instagram)}</strong></p>` : ''}
       <h4 style="margin-bottom:12px;font-family:'Outfit',sans-serif;font-size:16px">Historique</h4>
       <div class="appointments-list">
         ${appts.map(a => {
           const svc = CONFIG.serviceColors[a.serviceType] || { emoji: '💅', label: a.serviceType, color: '#B76E79', bg: '#F4D4D8' };
           const status = CONFIG.statusLabels[a.status] || CONFIG.statusLabels.pending;
           return `
-            <div class="appt-list-item" style="border-color:${svc.color};cursor:pointer" onclick="AppointmentModal.open('${a.id}');document.getElementById('client-modal').classList.add('hidden')">
+            <div class="appt-list-item" style="border-color:${svc.color};cursor:pointer">
               <div class="appt-list-info">
-                <div class="appt-list-name">${svc.emoji} ${svc.label}</div>
-                <div class="appt-list-service">${UI.formatDate(a.date, {day:'numeric',month:'long',year:'numeric'})} à ${UI.formatTime(a.time)}</div>
+                <div class="appt-list-name">${svc.emoji} ${UI.esc(svc.label)}</div>
+                <div class="appt-list-service">${UI.formatDate(a.date, {day:'numeric',month:'long',year:'numeric'})} à ${UI.esc(UI.formatTime(a.time))}</div>
                 <div class="appt-list-date">
                   <span style="color:${status.color};font-weight:600;font-size:11px">${status.label}</span>
                   ${a.servicePayment ? ' · ' + CONFIG.paymentLabels[a.servicePayment] : ''}
@@ -1324,6 +1329,10 @@ const ClientsPage = (() => {
         }).join('')}
       </div>
     `;
+    body.querySelectorAll('.appt-list-item').forEach((item, i) => item.addEventListener('click', () => {
+      document.getElementById('client-modal').classList.add('hidden');
+      AppointmentModal.open(appts[i].id);
+    }));
 
     document.getElementById('client-modal').classList.remove('hidden');
   }
@@ -1514,8 +1523,8 @@ const StatsPage = (() => {
       item.style.borderColor = svc.color;
       item.innerHTML = `
         <div class="appt-list-info">
-          <div class="appt-list-name">${a.clientFirstName} ${a.clientLastName}${a.hiddenFromPdf ? '<span class="pdf-hidden-badge">Masqué du PDF</span>' : ''}</div>
-          <div class="appt-list-service">${svc.emoji} ${svc.label} · ${UI.formatTime(a.time)}</div>
+          <div class="appt-list-name">${UI.esc(a.clientFirstName)} ${UI.esc(a.clientLastName)}${a.hiddenFromPdf ? '<span class="pdf-hidden-badge">Masqué du PDF</span>' : ''}</div>
+          <div class="appt-list-service">${svc.emoji} ${UI.esc(svc.label)} · ${UI.esc(UI.formatTime(a.time))}</div>
           <div class="appt-list-date">
             ${UI.formatDate(a.date, {day:'numeric',month:'short'})}
             · <span style="color:${status.color};font-weight:600;font-size:11px">${status.label}</span>
@@ -2117,12 +2126,7 @@ async function initApp() {
   async function doLogout() {
     await Auth.logout();
     Store.clearLocalBusiness();
-    appInitialized = false; // reset so showApp can run again next login
-    document.getElementById('app').classList.add('hidden');
-    const screen = document.getElementById('auth-screen');
-    screen.classList.remove('hidden');
-    document.getElementById('password-input').value = '';
-    document.getElementById('auth-error').classList.add('hidden');
+    location.reload(); // vide la mémoire de la page : plus aucun RDV ni lien de partage après la déconnexion
   }
   document.getElementById('logout-btn-desk').addEventListener('click', doLogout);
   document.getElementById('logout-btn-settings').addEventListener('click', doLogout);
@@ -2164,9 +2168,6 @@ async function showApp() {
   // Initial renders
   Calendar.render();
   Router.navigateTo('planning');
-
-  // Expose AppointmentModal globally (used in onclick in client modal)
-  window.AppointmentModal = AppointmentModal;
 
   // Register Service Worker
   if ('serviceWorker' in navigator) {
