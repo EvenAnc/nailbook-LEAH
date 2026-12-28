@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Widget NailBook</title>
+  <meta name="description" content="Installer le widget planning de NailBook sur iPhone" />
+  <meta name="robots" content="noindex" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="theme-color" content="#FFFAF4" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; connect-src https://firestore.googleapis.com; base-uri 'none'; form-action 'none'" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <style>
+    :root { --fond: #FFFAF4; --carte: #FFFFFF; --encre: #2C1810; --doux: #7A5C5C; --trait: #EDD8CC; --rose: #A4515F; --rose-pale: #FAF0F2; --vert: #237A49; --rouge: #B93838; }
+    * { box-sizing: border-box; margin: 0; }
+    body { background: var(--fond); color: var(--encre); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: max(20px, env(safe-area-inset-top)) 20px calc(32px + env(safe-area-inset-bottom)); }
+    main { max-width: 440px; margin: 0 auto; }
+    .retour { display: inline-block; padding: 10px 0; color: var(--rose); font-weight: 600; font-size: 15px; text-decoration: none; }
+    h1 { font-size: 28px; line-height: 1.15; letter-spacing: -.02em; margin: 8px 0 8px; text-wrap: balance; }
+    .intro { color: var(--doux); }
+    .apercu { background: #FFFFFF; border-radius: 24px; box-shadow: 0 10px 32px rgba(44, 24, 16, .12); padding: 14px 16px 12px; margin: 24px 0; font-variant-numeric: tabular-nums; }
+    .apercu .etat { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: #55555C; }
+    .apercu .etat i { width: 8px; height: 8px; border-radius: 50%; background: #B0476A; }
+    .apercu .heure { font-size: 27px; font-weight: 700; color: #1C1C1E; line-height: 1.3; margin-bottom: 8px; }
+    .frise { position: relative; height: 30px; border-radius: 7px; background: #F1F1F4; font-size: 12px; font-weight: 600; }
+    .frise span { position: absolute; top: 0; bottom: 0; border-radius: 6px; display: grid; place-items: center; background: #F3E2E9; color: #7F334C; }
+    .frise .fini { background: #E1E1E6; color: #55555C; }
+    .frise .direct { background: #B0476A; color: #FFFFFF; }
+    .frise b { position: absolute; top: -3px; bottom: -3px; left: 46%; width: 3px; border-radius: 2px; background: #1C1C1E; box-shadow: 0 0 0 2px #FFFFFF; }
+    .carte { background: var(--carte); border: 1px solid var(--trait); border-radius: 20px; padding: 20px; margin-top: 14px; }
+    .carte h2 { display: flex; align-items: center; gap: 12px; font-size: 18px; line-height: 1.3; }
+    .carte h2 span { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--rose-pale); color: var(--rose); display: grid; place-items: center; font-size: 15px; }
+    .carte p, .carte ol { margin-top: 10px; color: var(--doux); }
+    .carte ol { padding-left: 20px; }
+    .carte li + li { margin-top: 8px; }
+    .carte strong { color: var(--encre); font-weight: 600; }
+    .bouton { display: block; width: 100%; min-height: 50px; margin-top: 14px; padding: 12px 16px; border: 0; border-radius: 14px; background: var(--rose); color: #FFFFFF; font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
+    .bouton.leger { background: var(--rose-pale); color: var(--rose); }
+    .bouton:disabled { opacity: .5; cursor: default; }
+    .bouton:focus-visible, .retour:focus-visible { outline: 3px solid #E5A9B5; outline-offset: 2px; }
+    .info { margin-top: 14px; border-radius: 14px; padding: 12px 14px; font-size: 15px; background: #E8F5EE; color: var(--vert); }
+    .info.non { background: #FCEAEA; color: var(--rouge); }
+    .fin { margin-top: 24px; color: var(--doux); font-size: 15px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="retour" href="./">‹ NailBook</a>
+    <h1>Ton planning sur l'écran d'accueil</h1>
+    <p class="intro">Trois étapes, à faire une seule fois. C'est gratuit et sans compte.</p>
+
+    <div class="apercu" role="img" aria-label="Aperçu du widget : en rendez-vous jusqu'à 14h30, avec la frise de la journée">
+      <div class="etat"><i></i>En RDV avec Marie D.</div>
+      <div class="heure">Jusqu'à 14h30</div>
+      <div class="frise"><span class="fini" style="left:4%;width:18%">Inès</span><span class="direct" style="left:41%;width:20%"></span><span style="left:66%;width:26%">Chloé</span><b></b></div>
+    </div>
+
+    <p class="info" id="etat" role="status" hidden></p>
+
+    <section class="carte" id="autre" hidden>
+      <h2>À ouvrir sur l'iPhone</h2>
+      <p>Le widget s'installe depuis l'iPhone. Envoie-lui cette page. <strong>Son lien donne accès au planning</strong> : ne l'envoie qu'à la bonne personne.</p>
+      <button class="bouton" id="envoyer" type="button">Envoyer cette page</button>
+    </section>
+
+    <section class="carte">
+      <h2><span>1</span>Installe Scriptable</h2>
+      <p>C'est l'app gratuite qui affiche le widget. Il faut iOS 17 ou plus récent.</p>
+      <a class="bouton" href="https://apps.apple.com/fr/app/scriptable/id1405459188" rel="noreferrer">Ouvrir l'App Store</a>
+    </section>
+
+    <section class="carte">
+      <h2><span>2</span>Colle le widget dedans</h2>
+      <button class="bouton" id="copier" type="button">Copier le widget</button>
+      <a class="bouton leger" id="ouvrir" href="scriptable:///add">Ouvrir Scriptable</a>
+      <p>Une page vide s'ouvre. <strong>Appuie longtemps dessus</strong>, choisis « Coller », puis « Done » en haut.</p>
+    </section>
+
+    <section class="carte">
+      <h2><span>3</span>Pose-le sur l'écran d'accueil</h2>
+      <ol>
+        <li>Appuie longtemps sur un endroit vide de l'écran d'accueil, puis « Modifier » et « Ajouter un widget ».</li>
+        <li>Choisis <strong>Scriptable</strong>, fais glisser jusqu'au format large (le 2e) ou au grand (le 3e), puis « Ajouter le widget ».</li>
+        <li>Appuie longtemps sur le widget posé, puis « Modifier le widget ». À côté de <strong>Script</strong>, choisis celui que tu viens de coller.</li>
+      </ol>
+    </section>
+
+    <p class="fin">Ensuite, touche la <strong>roue</strong> du widget pour choisir ta couleur, et ce qui s'affiche sur les rendez-vous : nom, Insta ou heures. Les nouveautés arrivent toutes seules, il n'y a rien à réinstaller.</p>
+  </main>
+  <script src="./js/config.js"></script>
+  <script src="./js/widget-install.js"></script>
+</body>
+</html>

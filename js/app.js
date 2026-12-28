@@ -200,6 +200,11 @@ const Store = (() => {
     return shareCode && `https://firestore.googleapis.com/v1/projects/${CONFIG.firebase.projectId}/databases/(default)/documents/planning/${shareCode}`;
   }
 
+  // Page d'installation du widget iPhone. Le code est après le # : il ne part pas au serveur du site.
+  function installLink() {
+    return shareCode && `widget.html#${shareCode}`;
+  }
+
   function lsLoad() {
     try {
       const raw = localStorage.getItem(LS_KEY);
@@ -278,6 +283,7 @@ const Store = (() => {
     stopSharing,
     setShareClients,
     shareLink,
+    installLink,
 
     async init() {
       const fbOk = await fbInit();
@@ -1922,11 +1928,13 @@ const SettingsPage = (() => {
     // Partage du planning pour le widget
     const shareToggle   = document.getElementById('share-planning-toggle');
     const clientsToggle = document.getElementById('share-clients-toggle');
+    const shareIphone   = document.getElementById('share-planning-iphone');
     const shareCopy     = document.getElementById('share-planning-copy');
     Store.onShareChange((code, clients) => {
       shareToggle.checked = !!code;
       clientsToggle.checked = clients;
       document.getElementById('share-clients-row').classList.toggle('hidden', !code);
+      shareIphone.classList.toggle('hidden', !code);
       shareCopy.classList.toggle('hidden', !code);
     });
 
@@ -1964,6 +1972,7 @@ const SettingsPage = (() => {
       () => UI.confirm('👤', 'Montrer aussi les clientes ?',
         'Toute personne qui a le lien verra le prénom, l\'initiale du nom et l\'Instagram de tes clientes.', 'Montrer', 'btn-primary'),
       null, on => Store.setShareClients(on), 'Clientes visibles dans le widget', 'Clientes retirées du widget');
+    shareIphone.addEventListener('click', () => { location.href = Store.installLink(); });
     shareCopy.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(Store.shareLink());
