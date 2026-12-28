@@ -35,6 +35,7 @@
     .carte li + li { margin-top: 8px; }
     .carte strong { color: var(--encre); font-weight: 600; }
     .bouton { display: block; width: 100%; min-height: 50px; margin-top: 14px; padding: 12px 16px; border: 0; border-radius: 14px; background: var(--rose); color: #FFFFFF; font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
+    .bouton.leger { background: var(--rose-pale); color: var(--rose); }
     .bouton:disabled { opacity: .5; cursor: default; }
     .bouton:focus-visible, .retour:focus-visible { outline: 3px solid #E5A9B5; outline-offset: 2px; }
     .info { margin-top: 14px; border-radius: 14px; padding: 12px 14px; font-size: 15px; background: #E8F5EE; color: var(--vert); }
@@ -47,7 +48,7 @@
   <main>
     <a class="retour" href="./">‹ NailBook</a>
     <h1>Ton planning sur l'écran d'accueil</h1>
-    <p class="intro">Trois étapes, à faire une seule fois. C'est gratuit et sans compte.</p>
+    <p class="intro">À faire une seule fois. C'est gratuit et sans compte.</p>
 
     <div class="apercu" role="img" aria-label="Aperçu du widget : en rendez-vous jusqu'à 14h30, avec la frise de la journée">
       <div class="etat"><i></i>En RDV avec Marie D.</div>
@@ -64,28 +65,21 @@
     </section>
 
     <section class="carte">
-      <h2><span>1</span>Installe Scriptable</h2>
-      <p>C'est l'app gratuite qui affiche le widget. Il faut iOS 17 ou plus récent.</p>
-      <a class="bouton" href="https://apps.apple.com/fr/app/scriptable/id1405459188" rel="noreferrer">Ouvrir l'App Store</a>
-    </section>
-
-    <section class="carte">
-      <h2><span>2</span>Colle le widget dedans</h2>
-      <button class="bouton" id="copier" type="button">Copier et ouvrir Scriptable</button>
+      <h2><span>1</span>Installe-le</h2>
+      <button class="bouton" id="copier" type="button">Installer le widget</button>
       <p class="info" id="copie" role="status" hidden></p>
-      <ol>
-        <li>Une page vide s'ouvre dans Scriptable. <strong>Appuie longtemps dessus</strong>, puis « Coller ».</li>
-        <li>Tu dois voir un <strong>long texte</strong> qui parle du widget NailBook. Si tu ne vois qu'une adresse en « https », efface-la, reviens ici et appuie encore sur le bouton rose.</li>
-        <li>Appuie sur <strong>▶</strong> : ton planning s'affiche, c'est bon. Ferme tout avec les croix.</li>
-      </ol>
+      <div id="magasin" hidden>
+        <p>Scriptable ne s'est pas ouverte ? C'est l'app gratuite qui affiche le widget (iOS 17 ou plus récent). Installe-la, puis reviens appuyer sur « Installer le widget ».</p>
+        <a class="bouton leger" href="https://apps.apple.com/fr/app/scriptable/id1405459188" rel="noreferrer">Ouvrir l'App Store</a>
+      </div>
+      <p>Une page vide s'ouvre dans l'app Scriptable. <strong>Appuie longtemps dessus, « Coller », puis ▶</strong>. Le reste se fait tout seul.</p>
     </section>
 
     <section class="carte">
-      <h2><span>3</span>Pose-le sur l'écran d'accueil</h2>
+      <h2><span>2</span>Pose-le sur l'écran d'accueil</h2>
       <ol>
-        <li>Appuie longtemps sur un endroit vide de l'écran d'accueil, puis « Modifier » et « Ajouter un widget ».</li>
-        <li>Choisis <strong>Scriptable</strong>, fais glisser jusqu'au format large (le 2e) ou au grand (le 3e), puis « Ajouter le widget ».</li>
-        <li>Appuie longtemps sur le widget posé, puis « Modifier le widget ». À côté de <strong>Script</strong>, choisis celui que tu viens de coller : « Untitled Script », avec le plus grand numéro s'il y en a plusieurs.</li>
+        <li>Appuie longtemps sur l'écran d'accueil, puis « Modifier », « Ajouter un widget », <strong>Scriptable</strong>. Le format large (le 2e) est le plus pratique.</li>
+        <li>Appuie longtemps sur le widget posé, puis « Modifier le widget », « Script », et choisis <strong>NailBook</strong>.</li>
       </ol>
     </section>
 
