@@ -35,7 +35,6 @@
     .carte li + li { margin-top: 8px; }
     .carte strong { color: var(--encre); font-weight: 600; }
     .bouton { display: block; width: 100%; min-height: 50px; margin-top: 14px; padding: 12px 16px; border: 0; border-radius: 14px; background: var(--rose); color: #FFFFFF; font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
-    .bouton.leger { background: var(--rose-pale); color: var(--rose); }
     .bouton:disabled { opacity: .5; cursor: default; }
     .bouton:focus-visible, .retour:focus-visible { outline: 3px solid #E5A9B5; outline-offset: 2px; }
     .info { margin-top: 14px; border-radius: 14px; padding: 12px 14px; font-size: 15px; background: #E8F5EE; color: var(--vert); }
@@ -72,9 +71,13 @@
 
     <section class="carte">
       <h2><span>2</span>Colle le widget dedans</h2>
-      <button class="bouton" id="copier" type="button">Copier le widget</button>
-      <a class="bouton leger" id="ouvrir" href="scriptable:///add">Ouvrir Scriptable</a>
-      <p>Une page vide s'ouvre. <strong>Appuie longtemps dessus</strong>, choisis « Coller », puis « Done » en haut.</p>
+      <button class="bouton" id="copier" type="button">Copier et ouvrir Scriptable</button>
+      <p class="info" id="copie" role="status" hidden></p>
+      <ol>
+        <li>Une page vide s'ouvre dans Scriptable. <strong>Appuie longtemps dessus</strong>, puis « Coller ».</li>
+        <li>Tu dois voir un <strong>long texte</strong> qui parle du widget NailBook. Si tu ne vois qu'une adresse en « https », efface-la, reviens ici et appuie encore sur le bouton rose.</li>
+        <li>Appuie sur <strong>▶</strong> : ton planning s'affiche, c'est bon. Ferme tout avec les croix.</li>
+      </ol>
     </section>
 
     <section class="carte">
@@ -82,7 +85,7 @@
       <ol>
         <li>Appuie longtemps sur un endroit vide de l'écran d'accueil, puis « Modifier » et « Ajouter un widget ».</li>
         <li>Choisis <strong>Scriptable</strong>, fais glisser jusqu'au format large (le 2e) ou au grand (le 3e), puis « Ajouter le widget ».</li>
-        <li>Appuie longtemps sur le widget posé, puis « Modifier le widget ». À côté de <strong>Script</strong>, choisis celui que tu viens de coller.</li>
+        <li>Appuie longtemps sur le widget posé, puis « Modifier le widget ». À côté de <strong>Script</strong>, choisis celui que tu viens de coller : « Untitled Script », avec le plus grand numéro s'il y en a plusieurs.</li>
       </ol>
     </section>
 

@@ -58,10 +58,10 @@ if (!affiche) {
 }
 `;
 
-  const dire = (texte, bon) => {
-    $('etat').textContent = texte;
-    $('etat').classList.toggle('non', !bon);
-    $('etat').hidden = false;
+  const dire = (texte, bon, ou = 'etat') => {
+    $(ou).textContent = texte;
+    $(ou).classList.toggle('non', !bon);
+    $(ou).hidden = false;
   };
   const refuser = texte => { dire(texte, false); $('copier').disabled = true; $('envoyer').disabled = true; };
 
@@ -83,11 +83,16 @@ if (!affiche) {
     bouton.textContent = texte;
     setTimeout(() => { bouton.textContent = avant; }, 4000);
   };
+  // Un seul bouton copie puis ouvre : impossible d'arriver dans Scriptable avec autre chose à coller
   $('copier').addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(script());
-      reussite($('copier'), 'Copié. Ouvre Scriptable');
-    } catch { dire('La copie a été refusée. Appuie encore une fois sur « Copier le widget ».', false); }
+    } catch {
+      dire('La copie a été refusée. Appuie encore une fois sur le bouton.', false, 'copie');
+      return;
+    }
+    dire('Copié. Si Scriptable ne s\'ouvre pas tout seul, ouvre l\'app et appuie sur le +.', true, 'copie');
+    if (iphone) location.href = 'scriptable:///add';
   });
   $('envoyer').addEventListener('click', async () => {
     try {

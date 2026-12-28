@@ -1976,9 +1976,15 @@ const SettingsPage = (() => {
     shareIphone.addEventListener('click', () => { location.href = Store.installLink(); });
     shareCopy.addEventListener('click', async () => {
       try {
+        // Sur un téléphone, on envoie sans toucher au presse-papiers : collé dans Scriptable, ce lien ne marche pas
+        if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+          await navigator.share({ title: 'Lien du widget Android', url: Store.shareLink() });
+          return;
+        }
         await navigator.clipboard.writeText(Store.shareLink());
         UI.toast('Lien copié', 'success');
-      } catch {
+      } catch (e) {
+        if (e.name === 'AbortError') return; // envoi annulé
         UI.toast('Copie impossible sur cet appareil', 'error');
       }
     });
