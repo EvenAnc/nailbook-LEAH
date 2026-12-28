@@ -16,7 +16,7 @@ L'application est protégée par un système d'authentification robuste (Firebas
 - **Historique clients** : Suivi des prestations par client.
 - **Tableau de bord financier** : Suivi du chiffre d'affaires, statistiques annuelles et mensuelles.
 - **Export Comptable** : Génération automatique de factures PDF conformes aux obligations légales des auto-entrepreneurs (Livre des recettes).
-- **Partage pour widget** : lien secret, éteint par défaut, avec les heures des RDV et, au choix, les clientes (jamais les prix ni les prestations). `widget.html` installe le widget iPhone dans l'app gratuite Scriptable ; `widget-iphone.js` est ce widget, mis à jour tout seul sur l'iPhone.
+- **Partage pour widget** : lien secret, éteint par défaut, avec les heures des RDV (de 7 jours avant à 90 jours après) et, au choix, les clientes (jamais les prix ni les prestations). `widget.html` installe le widget iPhone dans l'app gratuite Scriptable ; `widget-iphone.js` est ce widget, mis à jour tout seul sur l'iPhone.
 - **Synchronisation temps réel** : Base de données sécurisée sur le cloud (Firebase Firestore) pour retrouver ses données sur tous ses appareils (PC, Mobile, Tablette).
 
 ---
