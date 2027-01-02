@@ -29,7 +29,7 @@
       "name": "Nouveau RDV",
       "short_name": "Nouveau RDV",
       "description": "Ajouter un nouveau rendez-vous",
-      "url": "./index.html#planning",
+      "url": "./index.html#nouveau",
       "icons": [{ "src": "./assets/icon-192.png", "sizes": "192x192" }]
     }
   ]

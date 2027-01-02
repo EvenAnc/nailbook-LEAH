@@ -3,9 +3,6 @@
    Palette: Ivory + Blush + Rose Gold
    ══════════════════════════════════════════════════ */
 
-/* ── IMPORT FONTS ── */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');
-
 /* ── CSS VARIABLES ── */
 :root {
   /* Colours */
@@ -154,7 +151,7 @@ ul { list-style: none; }
   border-radius: var(--radius-md);
   color: rgba(245,232,213,.5);
   font-size: 14px;
-  transition: all var(--dur) var(--ease);
+  transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 .sidebar-logout:hover { color: var(--danger); background: rgba(217,79,79,.1); }
 
@@ -165,7 +162,7 @@ ul { list-style: none; }
   border-radius: var(--radius-md);
   color: rgba(245,232,213,.6);
   font-size: 14px; font-weight: 500;
-  transition: all var(--dur) var(--ease);
+  transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
   text-align: left;
 }
 .nav-item svg { flex-shrink: 0; transition: transform var(--dur) var(--ease); }
@@ -219,7 +216,7 @@ ul { list-style: none; }
   border-radius: var(--radius-full);
   font-size: 13px; font-weight: 500;
   color: var(--text-secondary);
-  transition: all var(--dur) var(--ease);
+  transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 .view-btn.active {
   background: white;
@@ -315,7 +312,7 @@ ul { list-style: none; }
   padding: 8px 12px;
   margin: 4px 0;
   cursor: pointer;
-  transition: all var(--dur) var(--ease);
+  transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
   animation: fadeSlideUp .2s var(--ease);
 }
 .appt-block:hover { transform: translateX(3px); box-shadow: var(--shadow-md); }
@@ -373,7 +370,7 @@ ul { list-style: none; }
   display: flex; align-items: center; gap: 16px;
   box-shadow: var(--shadow-sm);
   cursor: pointer;
-  transition: all var(--dur) var(--ease);
+  transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
   border: 1.5px solid transparent;
 }
 .client-card:hover { border-color: var(--accent-light); box-shadow: var(--shadow-md); transform: translateY(-1px); }
@@ -416,6 +413,8 @@ ul { list-style: none; }
   gap: 16px;
   margin-bottom: 28px;
 }
+/* Deux par ligne : le montant du PDF tient à côté du chiffre d'affaires */
+@media (max-width: 1700px) { .stats-grid { grid-template-columns: 1fr 1fr; } }
 .stat-card {
   background: var(--bg-card);
   border-radius: var(--radius-lg);
@@ -466,12 +465,10 @@ ul { list-style: none; }
 }
 .stats-bar-especes {
   background: var(--gold);
-  transition: width 1s var(--ease);
   height: 100%;
 }
 .stats-bar-wero {
   background: var(--accent);
-  transition: width 1s var(--ease);
   height: 100%;
 }
 
@@ -505,7 +502,7 @@ ul { list-style: none; }
   color: var(--text-secondary);
   background: var(--bg-secondary);
   border: 1.5px solid transparent;
-  transition: all var(--dur) var(--ease);
+  transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 .chip:hover, .chip-active {
   background: var(--accent-lighter);
@@ -523,7 +520,7 @@ ul { list-style: none; }
   box-shadow: var(--shadow-sm);
   cursor: pointer;
   border-left: 4px solid var(--accent);
-  transition: all var(--dur) var(--ease);
+  transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 .appt-list-item:hover { box-shadow: var(--shadow-md); transform: translateX(3px); }
 .appt-list-item.pdf-hidden { background: #FFF1F1; }
@@ -693,7 +690,7 @@ ul { list-style: none; }
   background: var(--bg-primary);
   border: 1.5px solid var(--border);
   color: var(--text-secondary);
-  transition: all var(--dur) var(--ease);
+  transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 .service-chip:hover { border-color: var(--accent); color: var(--accent); }
 .service-chip.active {
@@ -716,7 +713,7 @@ ul { list-style: none; }
   border-radius: calc(var(--radius-md) - 3px);
   font-size: 13px; font-weight: 500;
   color: var(--text-secondary);
-  transition: all var(--dur) var(--ease);
+  transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
   text-align: center;
 }
 .segment-btn:hover { background: var(--accent-lighter); color: var(--accent); }
@@ -770,7 +767,7 @@ input:checked + .toggle-slider::before { transform: translateX(20px); }
   padding: 12px 24px;
   border-radius: var(--radius-md);
   font-size: 15px; font-weight: 600;
-  transition: all var(--dur) var(--ease);
+  transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
   cursor: pointer; border: 1.5px solid transparent;
   white-space: nowrap; user-select: none;
 }
@@ -799,7 +796,7 @@ input:checked + .toggle-slider::before { transform: translateX(20px); }
   width: 40px; height: 40px; border-radius: var(--radius-md);
   display: flex; align-items: center; justify-content: center;
   color: var(--text-secondary);
-  transition: all var(--dur) var(--ease);
+  transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 .icon-btn:hover { background: var(--bg-secondary); color: var(--text-primary); }
 
@@ -813,7 +810,7 @@ input:checked + .toggle-slider::before { transform: translateX(20px); }
   display: flex; align-items: center; justify-content: center;
   box-shadow: var(--shadow-accent), var(--shadow-md);
   z-index: 300;
-  transition: all var(--dur) var(--ease);
+  transition: color var(--dur) var(--ease), background-color var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease), opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
 }
 .fab:hover { transform: translateX(-50%) scale(1.08); }
 .fab:active { transform: translateX(-50%) scale(.95); }
@@ -898,6 +895,25 @@ input:checked + .toggle-slider::before { transform: translateX(20px); }
    ══════════════════════════════════════════════════ */
 .hidden { display: none !important; }
 
+/* Repère visible au clavier, sur tout ce qui s'actionne */
+:where(button, a, [role="button"]):focus-visible,
+.toggle-switch input:focus-visible + .toggle-slider {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+button:disabled { opacity: .55; cursor: default; }
+
+/* Bandeau : ce qui est affiché n'est pas complet */
+.etat-donnees {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: #FEF3E2;
+  color: #7A4300;
+  font-size: 14px;
+  font-weight: 500;
+}
+
 /* ══════════════════════════════════════════════════
    ANIMATIONS
    ══════════════════════════════════════════════════ */
@@ -954,4 +970,13 @@ input:checked + .toggle-slider::before { transform: translateX(20px); }
   .cal-day { min-height: 56px; padding: 4px; }
   .cal-day-num { font-size: 11px; width: 22px; height: 22px; }
   .auth-card { padding: 32px 24px; }
+}
+
+/* Réglage « réduire les animations » du téléphone ou de l'ordinateur */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

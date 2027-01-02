@@ -99,7 +99,7 @@ if (config.runsInApp && Script.name() !== "NailBook") {
   $('autre').hidden = iphone;
 
   if (!valide) refuser('Ce lien est incomplet. Dans NailBook, ouvre Réglages, puis « Installer le widget iPhone ».');
-  else fetch(lien).then(r => {
+  else fetch(lien, { signal: AbortSignal.timeout(10000) }).then(r => {
     if (r.ok) dire('Le planning est bien partagé, tout est prêt.', true);
     else if (r.status === 403 || r.status === 404) refuser('Ce lien ne marche plus : le partage a été coupé dans NailBook. Il faut un nouveau lien.');
   }).catch(() => {}); // hors ligne : le widget vérifiera lui-même

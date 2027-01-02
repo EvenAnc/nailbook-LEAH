@@ -133,8 +133,10 @@ const nomsDe = (r, texte) => { const complet = nomDe(r, texte), nom = complet &&
 // Découpe une longueur en morceaux qui se suivent : blocs, creux, traits d'heure, et la barre de l'heure par-dessus.
 const decoupe = (total, blocs, heure, traits = []) => {
   let morceaux = [], pos = 0;
-  for (const bloc of blocs) {
-    const de = Math.max(pos, Math.round(bloc.de)), a = Math.min(total, Math.round(bloc.a));
+  // Un RDV placé à l'intérieur d'un autre coupe celui-ci en deux : les deux se voient.
+  const parts = blocs.reduce((liste, bloc) => [...liste.flatMap(p => p.de <= bloc.de && bloc.a < p.a ? [{ ...p, a: bloc.de - 2 }, { ...p, de: bloc.a + 2 }] : [p]), { de: bloc.de, a: bloc.a, bloc }], []).sort((x, y) => x.de - y.de);
+  for (const { bloc, ...part } of parts) {
+    const de = Math.max(pos, Math.round(part.de)), a = Math.min(total, Math.round(part.a));
     if (a - de < 2) continue;
     if (de > pos) morceaux.push({ de: pos, a: de });
     morceaux.push({ de, a, bloc });
